@@ -1,0 +1,31 @@
+---
+// Sección de contacto + pie de página.
+import Scene3D from "./Scene3D.astro";
+---
+
+<footer id="contacto" class="footer reveal">
+  <div class="footer-3d" aria-hidden="true">
+    <Scene3D variant="wave" />
+  </div>
+  <div class="glass footer-card">
+    <h2 class="footer-title">¿Trabajamos juntos?</h2>
+    <p class="footer-lead">
+      Disponible para nuevos proyectos y oportunidades como Analista Programador
+      Full Stack.
+    </p>
+    <div class="footer-actions">
+      <button type="button" class="cta-primary" data-cv>⬇ Descargar CV</button>
+      <a
+        href="https://github.com/Gonzalez230"
+        target="_blank"
+        rel="noopener"
+        class="cta-secondary">GitHub ↗</a
+      >
+    </div>
+  </div>
+
+  <div class="footer-bottom">
+    <span>© 2026 Benjamín González</span>
+    <span>Analista Programador · Puerto Montt, Chile</span>
+  </div>
+</footer>

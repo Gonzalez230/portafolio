@@ -1,0 +1,74 @@
+---
+interface TimelineItem {
+  title: string;
+  sub: string;
+  accent?: boolean;
+}
+
+import Scene3D from "./Scene3D.astro";
+
+const timeline: TimelineItem[] = [
+  { title: "Formación técnica", sub: "Duoc UC — Analista Programador" },
+  { title: "Certificación", sub: "Desarrollador Fullstack" },
+  { title: "Enfoque", sub: "Arquitectura sólida + agilidad moderna" },
+  { title: "Hoy", sub: "Listo para aportar desde el día uno", accent: true },
+];
+---
+
+<section id="historia" class="section has-3d">
+  <div class="section-3d section-3d--tesseract">
+    <Scene3D variant="tesseract" />
+  </div>
+  <div class="historia-grid">
+    <div class="reveal">
+      <div class="section-eyebrow">Mi historia</div>
+      <h2 class="section-title">
+        De Puerto Montt a construir sistemas que importan
+      </h2>
+      <p class="body-text">
+        Nací y me formé profesionalmente en Puerto Montt, una ciudad del sur de
+        Chile donde el entorno enseña a ser resiliente, metódico y a valorar las
+        estructuras sólidas. Desde que inicié mis estudios en Duoc UC entendí
+        que programar no es solo hacer que el código funcione en mi máquina — es
+        construir sistemas robustos, escalables y eficientes que resuelvan
+        problemas reales.
+      </p>
+      <p class="body-text">
+        Mi formación como Analista Programador se consolidó con una
+        Certificación Fullstack, lo que me permite moverme con fluidez en todo
+        el ciclo de vida del software: interfaces limpias con React y Tailwind, y
+        backends potentes con Java, Spring Boot, Kotlin y Python.
+      </p>
+      <p class="body-text">
+        Entendí temprano que un gran software es inútil si su despliegue es un
+        dolor de cabeza. Por eso me especialicé en cultura DevOps, integrando
+        Docker y pipelines automatizados con GitHub Actions en mi flujo diario —
+        no solo escribo código, aseguro que llegue a producción de forma limpia,
+        rápida y segura.
+      </p>
+    </div>
+
+    <div class="reveal" style="--reveal-delay: 0.15s;">
+      <div class="glass timeline">
+        {
+          timeline.map((item, i) => (
+            <div
+              class:list={[
+                "timeline-item",
+                i === timeline.length - 1 && "is-last",
+              ]}
+            >
+              <div
+                class:list={["timeline-dot", item.accent && "is-accent"]}
+              />
+              <div>
+                <div class="timeline-title">{item.title}</div>
+                <div class="timeline-sub">{item.sub}</div>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>

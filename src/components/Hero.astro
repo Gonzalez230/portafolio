@@ -1,0 +1,55 @@
+---
+import Hero3D from "./Hero3D.astro";
+
+interface Fact {
+  label: string;
+  value: string;
+}
+
+const facts: Fact[] = [
+  { label: "Ubicación", value: "Puerto Montt, Chile" },
+  { label: "Formación", value: "Duoc UC · Analista Programador" },
+  { label: "Certificación", value: "Desarrollador Fullstack" },
+];
+---
+
+<section id="top" class="hero">
+  <Hero3D />
+  <div class="hero-grid">
+    <div class="hero-text">
+      <div class="eyebrow">Analista Programador · Full Stack</div>
+      <h1 class="hero-title">Benjamín González</h1>
+      <p class="hero-subtitle">
+        Construyo software robusto y escalable, desde la interfaz hasta el
+        despliegue en producción. Formado en Puerto Montt, Chile, con base en
+        ingeniería de software full stack y cultura DevOps.
+      </p>
+      <div class="hero-actions">
+        <button type="button" class="cta-primary" data-cv>⬇ Descargar CV</button>
+        <a
+          href="https://github.com/Gonzalez230"
+          target="_blank"
+          rel="noopener"
+          class="cta-secondary">Ver GitHub ↗</a
+        >
+      </div>
+    </div>
+
+    <div class="hero-card-col">
+      <div class="glass hero-card">
+        <div class="avatar">BG</div>
+        {
+          facts.map((fact, i) => (
+            <>
+              {i > 0 && <div class="fact-divider" />}
+              <div class="fact-row">
+                <div class="fact-label">{fact.label}</div>
+                <div class="fact-value">{fact.value}</div>
+              </div>
+            </>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,295 @@
+---
+// Fondo 3D interactivo del Hero — Three.js.
+// Campo de partículas tipo constelación + geometría wireframe flotante,
+// reactivo al mouse, adaptado al tema claro/oscuro y a prefers-reduced-motion.
+---
+
+<div class="hero3d" aria-hidden="true">
+  <canvas data-hero3d-canvas></canvas>
+</div>
+
+<script>
+  import * as THREE from "three";
+
+  type Cleanup = () => void;
+  let cleanup: Cleanup | null = null;
+
+  // Lee un color CSS (--accent / --accent2) como THREE.Color.
+  function cssColor(varName: string, fallback: string): THREE.Color {
+    const raw = getComputedStyle(document.documentElement)
+      .getPropertyValue(varName)
+      .trim();
+    try {
+      return new THREE.Color(raw || fallback);
+    } catch {
+      return new THREE.Color(fallback);
+    }
+  }
+
+  function initHero3D() {
+    const canvas = document.querySelector<HTMLCanvasElement>(
+      "[data-hero3d-canvas]"
+    );
+    if (!canvas) return;
+
+    const container = canvas.parentElement as HTMLElement;
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(
+      60,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      100
+    );
+    camera.position.z = 14;
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: "high-performance",
+    });
+    renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    // ---- Colores derivados del tema ------------------------------------
+    let accent = cssColor("--accent", "#a855f7");
+    let accent2 = cssColor("--accent2", "#818cf8");
+
+    // ---- Grupo raíz (rota con el mouse) --------------------------------
+    const root = new THREE.Group();
+    scene.add(root);
+
+    // ---- 1. Nube de partículas esférica (constelación) ----------------
+    const PARTICLES = 900;
+    const positions = new Float32Array(PARTICLES * 3);
+    const colors = new Float32Array(PARTICLES * 3);
+    const seeds = new Float32Array(PARTICLES);
+    const tmp = new THREE.Color();
+
+    for (let i = 0; i < PARTICLES; i++) {
+      // Distribución uniforme en una capa esférica.
+      const r = 7 + Math.random() * 3.5;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+      positions[i * 3 + 2] = r * Math.cos(phi);
+
+      tmp.copy(Math.random() > 0.5 ? accent : accent2);
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
+      seeds[i] = Math.random() * Math.PI * 2;
+    }
+
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    pGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+    const pMat = new THREE.PointsMaterial({
+      size: 0.09,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true,
+    });
+    const points = new THREE.Points(pGeo, pMat);
+    root.add(points);
+
+    // ---- 2. Icosaedro wireframe flotante en el centro -----------------
+    const icoGeo = new THREE.IcosahedronGeometry(3.4, 1);
+    const icoMat = new THREE.MeshBasicMaterial({
+      color: accent,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.28,
+    });
+    const ico = new THREE.Mesh(icoGeo, icoMat);
+    root.add(ico);
+
+    // Núcleo interior sólido y tenue para dar profundidad.
+    const coreGeo = new THREE.IcosahedronGeometry(2.0, 0);
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: accent2,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.16,
+    });
+    const core = new THREE.Mesh(coreGeo, coreMat);
+    root.add(core);
+
+    // ---- Interacción con el mouse --------------------------------------
+    const pointer = { x: 0, y: 0 };
+    const target = { x: 0, y: 0 };
+    const onPointerMove = (e: PointerEvent) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+    };
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+
+    // ---- Resize --------------------------------------------------------
+    const resize = () => {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(container);
+
+    // ---- Reaccionar al cambio de tema ----------------------------------
+    const themeObserver = new MutationObserver(() => {
+      accent = cssColor("--accent", "#a855f7");
+      accent2 = cssColor("--accent2", "#818cf8");
+      icoMat.color.copy(accent);
+      coreMat.color.copy(accent2);
+      const col = pGeo.getAttribute("color") as THREE.BufferAttribute;
+      for (let i = 0; i < PARTICLES; i++) {
+        tmp.copy(i % 2 === 0 ? accent : accent2);
+        col.setXYZ(i, tmp.r, tmp.g, tmp.b);
+      }
+      col.needsUpdate = true;
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    // ---- Pausa cuando el Hero sale de pantalla -------------------------
+    let visible = true;
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0].isIntersecting;
+        if (visible && !reduceMotion) loop();
+      },
+      { threshold: 0 }
+    );
+    io.observe(container);
+
+    // ---- Bucle de animación --------------------------------------------
+    const startTime = performance.now();
+    let rafId = 0;
+    let running = false;
+
+    const basePos = positions.slice();
+
+    const render = () => {
+      const t = (performance.now() - startTime) / 1000;
+
+      // Suavizado del seguimiento del mouse.
+      target.x += (pointer.x - target.x) * 0.05;
+      target.y += (pointer.y - target.y) * 0.05;
+
+      root.rotation.y = t * 0.06 + target.x * 0.5;
+      root.rotation.x = target.y * 0.35;
+
+      ico.rotation.x = t * 0.15;
+      ico.rotation.y = t * 0.1;
+      core.rotation.x = -t * 0.22;
+      core.rotation.z = t * 0.16;
+
+      // Respiración de las partículas.
+      const pos = pGeo.getAttribute("position") as THREE.BufferAttribute;
+      for (let i = 0; i < PARTICLES; i++) {
+        const s = 1 + Math.sin(t * 0.8 + seeds[i]) * 0.03;
+        pos.setXYZ(
+          i,
+          basePos[i * 3] * s,
+          basePos[i * 3 + 1] * s,
+          basePos[i * 3 + 2] * s
+        );
+      }
+      pos.needsUpdate = true;
+
+      renderer.render(scene, camera);
+    };
+
+    const loop = () => {
+      if (running) return;
+      running = true;
+      const tick = () => {
+        if (!visible) {
+          running = false;
+          return;
+        }
+        render();
+        rafId = requestAnimationFrame(tick);
+      };
+      tick();
+    };
+
+    if (reduceMotion) {
+      // Un solo cuadro estático, sin bucle.
+      render();
+    } else {
+      loop();
+    }
+
+    // ---- Limpieza ------------------------------------------------------
+    cleanup = () => {
+      cancelAnimationFrame(rafId);
+      running = false;
+      window.removeEventListener("pointermove", onPointerMove);
+      ro.disconnect();
+      io.disconnect();
+      themeObserver.disconnect();
+      pGeo.dispose();
+      pMat.dispose();
+      icoGeo.dispose();
+      icoMat.dispose();
+      coreGeo.dispose();
+      coreMat.dispose();
+      renderer.dispose();
+    };
+  }
+
+  // Compatible con las View Transitions de Astro.
+  document.addEventListener("astro:page-load", () => {
+    cleanup?.();
+    cleanup = null;
+    initHero3D();
+  });
+  document.addEventListener("astro:before-swap", () => {
+    cleanup?.();
+    cleanup = null;
+  });
+</script>
+
+<style>
+  .hero3d {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100vw;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .hero3d canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    /* Se desvanece hacia los bordes para fundirse con el fondo. */
+    -webkit-mask-image: radial-gradient(
+      ellipse 75% 75% at 50% 45%,
+      #000 55%,
+      transparent 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 75% 75% at 50% 45%,
+      #000 55%,
+      transparent 100%
+    );
+  }
+</style>

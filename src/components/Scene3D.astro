@@ -1,0 +1,507 @@
+---
+// Componente 3D reutilizable (Three.js) con varias "variantes" de arte abstracto.
+//   - "wave":      malla de puntos animada como un océano de ondas sinusoidales.
+//   - "tesseract": hipercubo 4D (teseracto) rotando en 4 dimensiones y proyectado.
+//   - "neural":    red neuronal — capas de nodos con conexiones que "disparan".
+// Todas las instancias comparten un único <script> (Astro lo empaqueta una vez)
+// que recorre cada canvas de la página y lo inicializa según su data-variant.
+interface Props {
+  variant: "wave" | "tesseract" | "neural";
+  class?: string;
+}
+const { variant, class: className } = Astro.props;
+---
+
+<div class:list={["scene3d", className]} data-scene3d data-variant={variant} aria-hidden="true">
+  <canvas></canvas>
+</div>
+
+<script>
+  import * as THREE from "three";
+
+  // Lee un color CSS (p. ej. --accent) como THREE.Color.
+  function cssColor(name: string, fallback: string): THREE.Color {
+    const raw = getComputedStyle(document.documentElement)
+      .getPropertyValue(name)
+      .trim();
+    try {
+      return new THREE.Color(raw || fallback);
+    } catch {
+      return new THREE.Color(fallback);
+    }
+  }
+
+  // Puntero global normalizado (-1..1), compartido por todas las escenas.
+  const pointer = { x: 0, y: 0 };
+  let pointerBound = false;
+  function bindPointer() {
+    if (pointerBound) return;
+    pointerBound = true;
+    window.addEventListener(
+      "pointermove",
+      (e) => {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+      },
+      { passive: true }
+    );
+  }
+
+  interface Variant {
+    update: (t: number, ease: { x: number; y: number }) => void;
+    recolor: (a: THREE.Color, b: THREE.Color) => void;
+    dispose: () => void;
+  }
+
+  // ---- Variante "tesseract": hipercubo 4D proyectado -----------------
+  // 16 vértices (todas las combinaciones de ±1 en 4 ejes), rotados en los
+  // planos 4D (XW, YW, ZW) y proyectados de 4D→3D antes de que la cámara
+  // los lleve a 2D. Es la ilusión clásica de "cubo dentro de un cubo".
+  function buildTesseract(
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    a: THREE.Color,
+    b: THREE.Color
+  ): Variant {
+    camera.position.z = 6.2;
+
+    // Vértices en 4D.
+    const verts4: number[][] = [];
+    for (let i = 0; i < 16; i++) {
+      verts4.push([
+        i & 1 ? 1 : -1,
+        i & 2 ? 1 : -1,
+        i & 4 ? 1 : -1,
+        i & 8 ? 1 : -1,
+      ]);
+    }
+    // Aristas: pares de vértices que difieren en un solo bit → 32 aristas.
+    const edges: [number, number][] = [];
+    for (let i = 0; i < 16; i++) {
+      for (let j = i + 1; j < 16; j++) {
+        let diff = i ^ j;
+        if ((diff & (diff - 1)) === 0) edges.push([i, j]); // potencia de 2
+      }
+    }
+
+    const linePos = new Float32Array(edges.length * 2 * 3);
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute("position", new THREE.BufferAttribute(linePos, 3));
+    const lineMat = new THREE.LineBasicMaterial({
+      color: a,
+      transparent: true,
+      opacity: 0.7,
+      blending: THREE.AdditiveBlending,
+    });
+    const lines = new THREE.LineSegments(lineGeo, lineMat);
+    scene.add(lines);
+
+    // Puntos brillantes en cada vértice.
+    const dotPos = new Float32Array(16 * 3);
+    const dotGeo = new THREE.BufferGeometry();
+    dotGeo.setAttribute("position", new THREE.BufferAttribute(dotPos, 3));
+    const dotMat = new THREE.PointsMaterial({
+      color: b,
+      size: 0.22,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const dots = new THREE.Points(dotGeo, dotMat);
+    scene.add(dots);
+
+    const proj = new Array(16).fill(0).map(() => [0, 0, 0]);
+
+    return {
+      update(t, ease) {
+        // Ángulos de rotación en dos planos 4D + un plano 3D.
+        const aXW = t * 0.5;
+        const aYW = t * 0.33;
+        const aXY = t * 0.2 + ease.x * 0.8;
+        const cs = Math.cos, sn = Math.sin;
+        for (let i = 0; i < 16; i++) {
+          let [x, y, z, w] = verts4[i];
+          // Rotación en plano XW.
+          let nx = x * cs(aXW) - w * sn(aXW);
+          let nw = x * sn(aXW) + w * cs(aXW);
+          x = nx; w = nw;
+          // Rotación en plano YW.
+          let ny = y * cs(aYW) - w * sn(aYW);
+          nw = y * sn(aYW) + w * cs(aYW);
+          y = ny; w = nw;
+          // Rotación 3D en plano XY (inclinación con el mouse).
+          nx = x * cs(aXY) - y * sn(aXY);
+          ny = x * sn(aXY) + y * cs(aXY);
+          x = nx; y = ny;
+          // Proyección 4D→3D (perspectiva desde la 4ª dimensión).
+          const k = 2 / (2.4 - w);
+          proj[i][0] = x * k * 1.6;
+          proj[i][1] = y * k * 1.6;
+          proj[i][2] = z * k * 1.6;
+        }
+        for (let e = 0; e < edges.length; e++) {
+          const [i, j] = edges[e];
+          linePos.set(proj[i], e * 6);
+          linePos.set(proj[j], e * 6 + 3);
+        }
+        for (let i = 0; i < 16; i++) dotPos.set(proj[i], i * 3);
+        lineGeo.attributes.position.needsUpdate = true;
+        dotGeo.attributes.position.needsUpdate = true;
+        lines.rotation.y = ease.x * 0.4;
+        lines.rotation.x = ease.y * 0.3;
+        dots.rotation.copy(lines.rotation);
+      },
+      recolor(na, nb) {
+        lineMat.color.copy(na);
+        dotMat.color.copy(nb);
+      },
+      dispose() {
+        lineGeo.dispose();
+        lineMat.dispose();
+        dotGeo.dispose();
+        dotMat.dispose();
+      },
+    };
+  }
+
+  // ---- Variante "neural": red neuronal en capas ----------------------
+  // Nodos organizados en columnas (capas) totalmente conectadas. Las
+  // conexiones brillan en oleadas y los nodos "laten" simulando activación.
+  function buildNeural(
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    a: THREE.Color,
+    b: THREE.Color
+  ): Variant {
+    camera.position.z = 11;
+
+    const layers = [4, 7, 7, 5, 3];
+    const gapX = 3.4;
+    const gapY = 1.5;
+    const nodes: { x: number; y: number; z: number; layer: number }[] = [];
+    const startX = -((layers.length - 1) * gapX) / 2;
+
+    layers.forEach((n, li) => {
+      const startY = -((n - 1) * gapY) / 2;
+      for (let k = 0; k < n; k++) {
+        nodes.push({
+          x: startX + li * gapX,
+          y: startY + k * gapY,
+          z: (Math.random() - 0.5) * 1.5,
+          layer: li,
+        });
+      }
+    });
+
+    // Conexiones entre capas consecutivas.
+    const conns: [number, number][] = [];
+    let base = 0;
+    for (let li = 0; li < layers.length - 1; li++) {
+      const cur = layers[li];
+      const next = layers[li + 1];
+      for (let i = 0; i < cur; i++)
+        for (let j = 0; j < next; j++)
+          conns.push([base + i, base + cur + j]);
+      base += cur;
+    }
+
+    // Geometría de líneas con color por vértice (degradado + pulso).
+    const linePos = new Float32Array(conns.length * 2 * 3);
+    const lineCol = new Float32Array(conns.length * 2 * 3);
+    conns.forEach(([i, j], c) => {
+      linePos.set([nodes[i].x, nodes[i].y, nodes[i].z], c * 6);
+      linePos.set([nodes[j].x, nodes[j].y, nodes[j].z], c * 6 + 3);
+    });
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute("position", new THREE.BufferAttribute(linePos, 3));
+    lineGeo.setAttribute("color", new THREE.BufferAttribute(lineCol, 3));
+    const lineMat = new THREE.LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.5,
+      blending: THREE.AdditiveBlending,
+    });
+    const lines = new THREE.LineSegments(lineGeo, lineMat);
+    scene.add(lines);
+
+    // Nodos como puntos.
+    const nodePos = new Float32Array(nodes.length * 3);
+    nodes.forEach((nd, i) => nodePos.set([nd.x, nd.y, nd.z], i * 3));
+    const nodeGeo = new THREE.BufferGeometry();
+    nodeGeo.setAttribute("position", new THREE.BufferAttribute(nodePos, 3));
+    const nodeMat = new THREE.PointsMaterial({
+      color: b,
+      size: 0.42,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const nodePts = new THREE.Points(nodeGeo, nodeMat);
+    scene.add(nodePts);
+
+    const group = new THREE.Group();
+    group.add(lines, nodePts);
+    scene.add(group);
+
+    let ca = a.clone();
+    let cb = b.clone();
+    const mix = new THREE.Color();
+
+    return {
+      update(t, ease) {
+        const col = lineGeo.getAttribute("color") as THREE.BufferAttribute;
+        for (let c = 0; c < conns.length; c++) {
+          // Oleada de activación que recorre la red de izquierda a derecha.
+          const [i] = conns[c];
+          const wave = Math.sin(t * 2 - nodes[i].x * 0.6);
+          const glow = Math.max(0, wave) ** 3; // pulso agudo
+          mix.copy(ca).lerp(cb, glow);
+          const s = 0.25 + glow * 0.75;
+          col.setXYZ(c * 2, mix.r * s, mix.g * s, mix.b * s);
+          col.setXYZ(c * 2 + 1, mix.r * s, mix.g * s, mix.b * s);
+        }
+        col.needsUpdate = true;
+        group.rotation.y = Math.sin(t * 0.15) * 0.25 + ease.x * 0.5;
+        group.rotation.x = ease.y * 0.3;
+      },
+      recolor(na, nb) {
+        ca = na.clone();
+        cb = nb.clone();
+        nodeMat.color.copy(nb);
+      },
+      dispose() {
+        lineGeo.dispose();
+        lineMat.dispose();
+        nodeGeo.dispose();
+        nodeMat.dispose();
+      },
+    };
+  }
+
+  // ---- Variante "wave": océano de puntos -----------------------------
+  function buildWave(
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    a: THREE.Color,
+    b: THREE.Color
+  ): Variant {
+    camera.position.set(0, 6.5, 9);
+    camera.lookAt(0, 0, 0);
+
+    const SIZE = 46; // puntos por lado
+    const SPACING = 0.5;
+    const count = SIZE * SIZE;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const base = new Float32Array(count * 2); // (x, z) de cada punto
+    const off = (SIZE - 1) * SPACING * 0.5;
+
+    let i = 0;
+    for (let ix = 0; ix < SIZE; ix++) {
+      for (let iz = 0; iz < SIZE; iz++) {
+        const x = ix * SPACING - off;
+        const z = iz * SPACING - off;
+        positions[i * 3] = x;
+        positions[i * 3 + 1] = 0;
+        positions[i * 3 + 2] = z;
+        base[i * 2] = x;
+        base[i * 2 + 1] = z;
+        i++;
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+    const mat = new THREE.PointsMaterial({
+      size: 0.11,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const pts = new THREE.Points(geo, mat);
+    scene.add(pts);
+
+    let ca = a.clone();
+    let cb = b.clone();
+    const mix = new THREE.Color();
+
+    return {
+      update(t, ease) {
+        const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+        const col = geo.getAttribute("color") as THREE.BufferAttribute;
+        for (let k = 0; k < count; k++) {
+          const x = base[k * 2];
+          const z = base[k * 2 + 1];
+          // Ondas sinusoidales cruzadas → superficie viva.
+          const y =
+            Math.sin(x * 0.6 + t * 1.1) * 0.5 +
+            Math.cos(z * 0.5 + t * 0.9) * 0.5;
+          pos.setY(k, y);
+          const h = (y + 1) / 2; // 0..1
+          mix.copy(ca).lerp(cb, h);
+          col.setXYZ(k, mix.r, mix.g, mix.b);
+        }
+        pos.needsUpdate = true;
+        col.needsUpdate = true;
+        pts.rotation.y = ease.x * 0.3;
+      },
+      recolor(na, nb) {
+        ca = na.clone();
+        cb = nb.clone();
+      },
+      dispose() {
+        geo.dispose();
+        mat.dispose();
+      },
+    };
+  }
+
+  interface Instance {
+    dispose: () => void;
+  }
+  let instances: Instance[] = [];
+
+  function initScene(host: HTMLElement) {
+    const canvas = host.querySelector("canvas");
+    if (!canvas) return;
+    const variant = host.dataset.variant || "knot";
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let a = cssColor("--accent", "#a855f7");
+    let b = cssColor("--accent2", "#818cf8");
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      55,
+      host.clientWidth / host.clientHeight,
+      0.1,
+      100
+    );
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: "high-performance",
+    });
+    renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const v: Variant =
+      variant === "wave"
+        ? buildWave(scene, camera, a, b)
+        : variant === "neural"
+          ? buildNeural(scene, camera, a, b)
+          : buildTesseract(scene, camera, a, b);
+
+    const resize = () => {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(host);
+
+    const themeObs = new MutationObserver(() => {
+      a = cssColor("--accent", "#a855f7");
+      b = cssColor("--accent2", "#818cf8");
+      v.recolor(a, b);
+    });
+    themeObs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    const start = performance.now();
+    const ease = { x: 0, y: 0 };
+    let raf = 0;
+    let running = false;
+    let visible = true;
+
+    const frame = () => {
+      const t = (performance.now() - start) / 1000;
+      ease.x += (pointer.x - ease.x) * 0.05;
+      ease.y += (pointer.y - ease.y) * 0.05;
+      v.update(t, ease);
+      renderer.render(scene, camera);
+    };
+
+    const loop = () => {
+      if (running) return;
+      running = true;
+      const tick = () => {
+        if (!visible) {
+          running = false;
+          return;
+        }
+        frame();
+        raf = requestAnimationFrame(tick);
+      };
+      tick();
+    };
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        visible = entries[0].isIntersecting;
+        if (visible && !reduce) loop();
+      },
+      { threshold: 0 }
+    );
+    io.observe(host);
+
+    if (reduce) frame();
+    else loop();
+
+    instances.push({
+      dispose() {
+        cancelAnimationFrame(raf);
+        running = false;
+        ro.disconnect();
+        io.disconnect();
+        themeObs.disconnect();
+        v.dispose();
+        renderer.dispose();
+      },
+    });
+  }
+
+  function initAll() {
+    bindPointer();
+    document
+      .querySelectorAll<HTMLElement>("[data-scene3d]")
+      .forEach((el) => initScene(el));
+  }
+
+  function teardown() {
+    instances.forEach((i) => i.dispose());
+    instances = [];
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    teardown();
+    initAll();
+  });
+  document.addEventListener("astro:before-swap", teardown);
+</script>
+
+<style>
+  .scene3d {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .scene3d canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
