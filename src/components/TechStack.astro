@@ -1,7 +1,12 @@
 ---
+interface Tech {
+  name: string;
+  icon: string;
+}
+
 interface Category {
   category: string;
-  items: string[];
+  items: Tech[];
 }
 
 import Scene3D from "./Scene3D.astro";
@@ -10,65 +15,67 @@ const techStack: Category[] = [
   {
     category: "Frontend",
     items: [
-      "Next.js",
-      "Angular",
-      "React",
-      "HTML",
-      "CSS",
-      "SCSS",
-      "Tailwind CSS",
-      "JavaScript",
-      "TypeScript",
+      { name: "Next.js", icon: "nextjs" },
+      { name: "Angular", icon: "angular" },
+      { name: "React", icon: "react" },
+      { name: "HTML", icon: "html5" },
+      { name: "CSS", icon: "css3" },
+      { name: "SCSS", icon: "sass" },
+      { name: "Tailwind CSS", icon: "tailwindcss" },
+      { name: "JavaScript", icon: "javascript" },
+      { name: "TypeScript", icon: "typescript" },
     ],
   },
   {
     category: "Backend",
     items: [
-      "Python",
-      "Java",
-      "Spring Boot",
-      "FastAPI",
-      "NestJS",
-      "MySQL",
-      "PostgreSQL",
-      "Oracle SQL",
-      "Redis",
-      "Linux",
-      "Bash",
-      "RabbitMQ",
-      "MongoDB",
+      { name: "Python", icon: "python" },
+      { name: "Java", icon: "java" },
+      { name: "Spring Boot", icon: "springboot" },
+      { name: "FastAPI", icon: "fastapi" },
+      { name: "NestJS", icon: "nestjs" },
+      { name: "MySQL", icon: "mysql" },
+      { name: "PostgreSQL", icon: "postgresql" },
+      { name: "Oracle SQL", icon: "oracle" },
+      { name: "Redis", icon: "redis" },
+      { name: "Linux", icon: "linux" },
+      { name: "Bash", icon: "bash" },
+      { name: "RabbitMQ", icon: "rabbitmq" },
+      { name: "MongoDB", icon: "mongodb" },
     ],
   },
   {
     category: "DevOps",
     items: [
-      "Git",
-      "GitHub",
-      "GitHub Actions",
-      "Grafana",
-      "Prometheus",
-      "Loki",
-      "Tempo",
-      "Docker",
-      "Terraform",
+      { name: "Git", icon: "git" },
+      { name: "GitHub", icon: "github" },
+      { name: "GitHub Actions", icon: "githubactions" },
+      { name: "Grafana", icon: "grafana" },
+      { name: "Prometheus", icon: "prometheus" },
+      { name: "Loki", icon: "loki" },
+      { name: "Tempo", icon: "tempo" },
+      { name: "Docker", icon: "docker" },
     ],
   },
   {
     category: "QA & Testing",
     items: [
-      "Vitest",
-      "Jest",
-      "Karma",
-      "Jasmine",
-      "JUnit",
-      "Mockito",
-      "Jacoco",
-      "Playwright",
+      { name: "Vitest", icon: "vitest" },
+      { name: "Jest", icon: "jest" },
+      { name: "Karma", icon: "karma" },
+      { name: "Jasmine", icon: "jasmine" },
+      { name: "JUnit", icon: "junit" },
+      { name: "Mockito", icon: "mockito" },
+      { name: "Jacoco", icon: "jacoco" },
+      { name: "Playwright", icon: "playwright" },
     ],
   },
   {
     category: "Mobile",
-    items: ["Kotlin", "Jetpack Compose"],
+    items: [
+      { name: "Kotlin", icon: "kotlin" },
+      { name: "Jetpack Compose", icon: "jetpackcompose" },
+    ],
   },
 ];
 ---
@@ -78,9 +85,12 @@ const techStack: Category[] = [
     <Scene3D variant="neural" />
   </div>
   <div class="reveal">
-    <div class="section-eyebrow">Tecnologías</div>
-    <h2 class="section-title">Mi stack de trabajo</h2>
-    <p class="section-lead">
+    <div class="section-eyebrow" data-en="Technologies">Tecnologías</div>
+    <h2 class="section-title" data-en="My working stack">Mi stack de trabajo</h2>
+    <p
+      class="section-lead"
+      data-en="Tools I use daily across frontend, backend, DevOps, QA and mobile."
+    >
       Herramientas que uso a diario en frontend, backend, DevOps, QA y mobile.
     </p>
   </div>
@@ -95,7 +105,21 @@ const techStack: Category[] = [
           </div>
           <div class="pills">
             {cat.items.map((item) => (
-              <span class="pill">{item}</span>
+              <span class="pill">
+                <img
+                  class:list={[
+                    "pill-ico",
+                    ["nextjs", "github"].includes(item.icon) && "pill-ico--mono",
+                  ]}
+                  src={`/tech/${item.icon}.svg`}
+                  alt=""
+                  aria-hidden="true"
+                  width="24"
+                  height="24"
+                  loading="lazy"
+                />
+                {item.name}
+              </span>
             ))}
           </div>
         </div>

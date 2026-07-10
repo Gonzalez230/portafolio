@@ -11,6 +11,32 @@ const {
   title = "Benjamín González · Analista Programador Full Stack",
   description = "Portafolio de Benjamín González, Analista Programador Full Stack de Puerto Montt, Chile. Software robusto y escalable, desde la interfaz hasta el despliegue en producción con cultura DevOps.",
 } = Astro.props;
+
+// ⚠️ TODO: reemplaza esto por tu dominio final al publicar.
+// De aquí salen canonical, Open Graph y JSON-LD.
+const SITE_URL = "https://portafolio-sandy-omega.vercel.app/";
+const canonical = new URL(Astro.url.pathname, SITE_URL).href;
+const ogImage = new URL("/og-image.png", SITE_URL).href;
+
+// Datos estructurados (schema.org/Person) para buscadores.
+const personSchema = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Benjamín González",
+  jobTitle: "Analista Programador · Full Stack Developer",
+  email: "mailto:benjagonzalez230@gmail.com",
+  url: SITE_URL,
+  image: ogImage,
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Puerto Montt",
+    addressCountry: "CL",
+  },
+  sameAs: [
+    "https://github.com/Gonzalez230",
+    "https://www.linkedin.com/in/benjamin-orlando-gonzalez-gongora-568697206/",
+  ],
+};
 ---
 
 <!doctype html>
@@ -22,37 +48,61 @@ const {
     <meta name="description" content={description} />
     <meta name="theme-color" content="#0b0b10" />
     <meta name="color-scheme" content="dark light" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="author" content="Benjamín González" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
 
     <!-- Evita el parpadeo de tema: aplica la preferencia antes de pintar -->
     <script is:inline>
       (() => {
         try {
           const saved = localStorage.getItem("theme");
-          const theme = saved === "light" || saved === "dark" ? saved : "dark";
+          // Si el usuario ya eligió un tema, se respeta; si no, se usa el del sistema.
+          const systemDark =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const theme =
+            saved === "light" || saved === "dark"
+              ? saved
+              : systemDark
+                ? "dark"
+                : "light";
           document.documentElement.setAttribute("data-theme", theme);
         } catch (_) {}
       })();
     </script>
 
-    <!-- Tipografía: Manrope (títulos) · Inter (cuerpo) · JetBrains Mono (detalle) -->
+    <!-- Tipografía: San Francisco (SF Pro) en Apple · Inter como respaldo -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-
-    <!-- Generación de CV en PDF del lado del cliente -->
-    <script
-      is:inline
-      src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
-    ></script>
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="Benjamín González" />
+    <meta property="og:locale" content="es_CL" />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Benjamín González · Analista Programador Full Stack"
+    />
+
+    <!-- Datos estructurados -->
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={JSON.stringify(personSchema)}
+    />
 
     <title>{title}</title>
     <ClientRouter />
@@ -73,40 +123,6 @@ const {
     <slot />
 
     <script>
-      // Datos del stack — compartidos con el generador de CV.
-      const techStack = [
-        {
-          category: "Frontend",
-          items: [
-            "Next.js", "Angular", "React", "HTML", "CSS", "SCSS",
-            "Tailwind CSS", "JavaScript", "TypeScript",
-          ],
-        },
-        {
-          category: "Backend",
-          items: [
-            "Python", "Java", "Spring Boot", "FastAPI", "NestJS", "MySQL",
-            "PostgreSQL", "Oracle SQL", "Redis", "Linux", "Bash", "RabbitMQ",
-            "MongoDB",
-          ],
-        },
-        {
-          category: "DevOps",
-          items: [
-            "Git", "GitHub", "GitHub Actions", "Grafana", "Prometheus",
-            "Loki", "Tempo", "Docker", "Terraform",
-          ],
-        },
-        {
-          category: "QA & Testing",
-          items: [
-            "Vitest", "Jest", "Karma", "Jasmine", "JUnit", "Mockito",
-            "Jacoco", "Playwright",
-          ],
-        },
-        { category: "Mobile", items: ["Kotlin", "Jetpack Compose"] },
-      ];
-
       function toggleTheme() {
         const root = document.documentElement;
         const next =
@@ -117,96 +133,49 @@ const {
         } catch (_) {}
       }
 
+      // Descarga el CV real (PDF alojado en /public).
       function downloadCV() {
+        const a = document.createElement("a");
+        a.href = "/CV-Benjamin-Gonzalez.pdf";
+        a.download = "CV-Benjamin-Gonzalez.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      // --- Idioma (ES / EN) ---
+      // Cada texto traducible guarda su versión en inglés en data-en.
+      const i18nCache = new WeakMap<Element, string>();
+      function applyLang(lang: string) {
+        document.documentElement.setAttribute("lang", lang);
+        document.querySelectorAll<HTMLElement>("[data-en]").forEach((el) => {
+          if (!i18nCache.has(el)) i18nCache.set(el, el.innerHTML);
+          el.innerHTML =
+            lang === "en"
+              ? el.getAttribute("data-en") || ""
+              : (i18nCache.get(el) as string);
+        });
+        document.querySelectorAll("[data-lang-toggle]").forEach((btn) => {
+          btn.textContent = lang === "en" ? "ES" : "EN";
+          btn.setAttribute(
+            "aria-label",
+            lang === "en"
+              ? "Cambiar idioma a español"
+              : "Switch language to English"
+          );
+        });
+        document.title =
+          lang === "en"
+            ? "Benjamín González · Full Stack Developer"
+            : "Benjamín González · Analista Programador Full Stack";
         try {
-          const { jsPDF } = (window as any).jspdf;
-          const doc = new jsPDF({ unit: "pt", format: "a4" });
-          const marginX = 56;
-          let y = 70;
-          const pageWidth = doc.internal.pageSize.getWidth() - marginX * 2;
-          const accent: [number, number, number] = [124, 58, 237];
-
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(22);
-          doc.setTextColor(20, 20, 25);
-          doc.text("Benjamín González", marginX, y);
-          y += 22;
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(12);
-          doc.setTextColor(accent[0], accent[1], accent[2]);
-          doc.text("Analista Programador · Full Stack Developer", marginX, y);
-          y += 16;
-          doc.setTextColor(90, 90, 100);
-          doc.setFontSize(10.5);
-          doc.text(
-            "Puerto Montt, Chile   ·   github.com/Gonzalez230",
-            marginX,
-            y
-          );
-          y += 26;
-
-          doc.setDrawColor(accent[0], accent[1], accent[2]);
-          doc.setLineWidth(1);
-          doc.line(marginX, y, marginX + pageWidth, y);
-          y += 26;
-
-          const addSectionTitle = (t: string) => {
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(13);
-            doc.setTextColor(accent[0], accent[1], accent[2]);
-            doc.text(t.toUpperCase(), marginX, y);
-            y += 16;
-            doc.setFont("helvetica", "normal");
-            doc.setFontSize(10.5);
-            doc.setTextColor(40, 40, 45);
-          };
-
-          const addParagraph = (text: string) => {
-            const lines = doc.splitTextToSize(text, pageWidth);
-            lines.forEach((line: string) => {
-              if (y > 760) {
-                doc.addPage();
-                y = 60;
-              }
-              doc.text(line, marginX, y);
-              y += 14;
-            });
-            y += 10;
-          };
-
-          addSectionTitle("Perfil");
-          addParagraph(
-            "Analista Programador formado en Puerto Montt, Chile, con Certificación Fullstack. Diseño interfaces modernas con React y Tailwind, y construyo backends robustos con Java, Spring Boot, Kotlin y Python. Integro cultura DevOps (Docker, GitHub Actions) para asegurar despliegues limpios y automatizados en producción."
-          );
-
-          addSectionTitle("Stack técnico");
-          techStack.forEach((cat) => {
-            if (y > 740) {
-              doc.addPage();
-              y = 60;
-            }
-            doc.setFont("helvetica", "bold");
-            doc.setFontSize(10.5);
-            doc.setTextColor(20, 20, 25);
-            doc.text(cat.category + ":", marginX, y);
-            y += 13;
-            doc.setFont("helvetica", "normal");
-            doc.setTextColor(60, 60, 68);
-            addParagraph(cat.items.join(", "));
-          });
-
-          addSectionTitle("Formación");
-          addParagraph(
-            "Duoc UC — Analista Programador. Certificación Fullstack Development."
-          );
-
-          addSectionTitle("Contacto");
-          addParagraph("GitHub: github.com/Gonzalez230");
-
-          doc.save("CV-Benjamin-Gonzalez.pdf");
-        } catch (e) {
-          window.open("https://github.com/Gonzalez230", "_blank");
-        }
+          localStorage.setItem("lang", lang);
+        } catch (_) {}
+      }
+      function toggleLang() {
+        const cur =
+          document.documentElement.getAttribute("lang") === "en" ? "en" : "es";
+        applyLang(cur === "en" ? "es" : "en");
       }
 
       function setup() {
@@ -219,6 +188,16 @@ const {
         document.querySelectorAll("[data-cv]").forEach((btn) => {
           btn.addEventListener("click", downloadCV);
         });
+
+        // Conmutador de idioma (ES / EN)
+        document.querySelectorAll("[data-lang-toggle]").forEach((btn) => {
+          btn.addEventListener("click", toggleLang);
+        });
+        let savedLang: string | null = null;
+        try {
+          savedLang = localStorage.getItem("lang");
+        } catch (_) {}
+        applyLang(savedLang === "en" ? "en" : "es");
 
         // Scroll reveal
         const revealEls = document.querySelectorAll<HTMLElement>(".reveal");

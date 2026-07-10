@@ -1,15 +1,34 @@
 ---
+import { Image } from "astro:assets";
 import Hero3D from "./Hero3D.astro";
+import perfil from "../assets/perfil.jpg";
 
 interface Fact {
   label: string;
   value: string;
+  enLabel: string;
+  enValue: string;
 }
 
 const facts: Fact[] = [
-  { label: "Ubicación", value: "Puerto Montt, Chile" },
-  { label: "Formación", value: "Duoc UC · Analista Programador" },
-  { label: "Certificación", value: "Desarrollador Fullstack" },
+  {
+    label: "Ubicación",
+    value: "Puerto Montt, Chile",
+    enLabel: "Location",
+    enValue: "Puerto Montt, Chile",
+  },
+  {
+    label: "Formación",
+    value: "Duoc UC · Analista Programador",
+    enLabel: "Education",
+    enValue: "Duoc UC · Software Analyst",
+  },
+  {
+    label: "Certificación",
+    value: "Desarrollador Fullstack",
+    enLabel: "Certification",
+    enValue: "Fullstack Developer",
+  },
 ];
 ---
 
@@ -17,34 +36,54 @@ const facts: Fact[] = [
   <Hero3D />
   <div class="hero-grid">
     <div class="hero-text">
-      <div class="eyebrow">Analista Programador · Full Stack</div>
+      <div class="eyebrow" data-en="Software Analyst · Full Stack">
+        Analista Programador · Full Stack
+      </div>
       <h1 class="hero-title">Benjamín González</h1>
-      <p class="hero-subtitle">
+      <p
+        class="hero-subtitle"
+        data-en="I build robust, scalable software — from the interface to production deployment. Trained in Puerto Montt, Chile, with a foundation in full-stack software engineering and DevOps culture."
+      >
         Construyo software robusto y escalable, desde la interfaz hasta el
         despliegue en producción. Formado en Puerto Montt, Chile, con base en
         ingeniería de software full stack y cultura DevOps.
       </p>
       <div class="hero-actions">
-        <button type="button" class="cta-primary" data-cv>⬇ Descargar CV</button>
+        <button type="button" class="cta-primary" data-cv data-en="⬇ Download CV"
+          >⬇ Descargar CV</button
+        >
         <a
           href="https://github.com/Gonzalez230"
           target="_blank"
           rel="noopener"
-          class="cta-secondary">Ver GitHub ↗</a
+          class="cta-secondary"
+          data-en="View GitHub ↗">Ver GitHub ↗</a
         >
       </div>
     </div>
 
     <div class="hero-card-col">
       <div class="glass hero-card">
-        <div class="avatar">BG</div>
+        <div class="avatar">
+          <Image
+            src={perfil}
+            alt="Foto de Benjamín González"
+            width={152}
+            height={152}
+            loading="eager"
+          />
+        </div>
         {
           facts.map((fact, i) => (
             <>
               {i > 0 && <div class="fact-divider" />}
               <div class="fact-row">
-                <div class="fact-label">{fact.label}</div>
-                <div class="fact-value">{fact.value}</div>
+                <div class="fact-label" data-en={fact.enLabel}>
+                  {fact.label}
+                </div>
+                <div class="fact-value" data-en={fact.enValue}>
+                  {fact.value}
+                </div>
               </div>
             </>
           ))

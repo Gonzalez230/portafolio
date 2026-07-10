@@ -1,49 +1,147 @@
 ---
-// Proyecto destacado + tarjeta hacia GitHub.
+// Proyectos destacados: práctica profesional, SaaS y sitios en producción.
+import { Image } from "astro:assets";
+import notariax from "../assets/notariax.png";
+import nutriflow from "../assets/nutriflow.png";
+import contaaamind from "../assets/contaaamind.png";
 ---
 
 <section id="proyectos" class="section">
   <div class="reveal">
-    <div class="section-eyebrow">Trabajo</div>
-    <h2 class="section-title">Páginas creadas &amp; proyectos</h2>
-    <p class="section-lead">
-      Un vistazo a lo que he construido — el resto del código vive en GitHub.
+    <div class="section-eyebrow" data-en="Work">Trabajo</div>
+    <h2 class="section-title" data-en="Projects &amp; experience">
+      Proyectos &amp; experiencia
+    </h2>
+    <p
+      class="section-lead"
+      data-en="From production work to end-to-end SaaS platforms — a selection of what I've built."
+    >
+      Del trabajo en producción a plataformas SaaS de principio a fin — una
+      selección de lo que he construido.
     </p>
   </div>
 
   <div class="projects-grid">
-    <div class="glass project-card reveal">
+    <!-- NotariaX — práctica profesional -->
+    <article class="glass project-card reveal">
       <div class="project-img">
-        <span class="project-img-label">captura del proyecto</span>
+        <Image
+          src={notariax}
+          alt="Captura de la plataforma NotariaX — firma electrónica notarial"
+          loading="lazy"
+        />
       </div>
       <div class="project-body">
         <div class="project-title-row">
-          <h3 class="project-title">ContaaMind</h3>
+          <h3 class="project-title">NotariaX</h3>
+          <a
+            href="https://www.notariax.cl/"
+            target="_blank"
+            rel="noopener"
+            class="project-link-icon"
+            aria-label="Abrir NotariaX">↗</a
+          >
+        </div>
+        <span class="project-period" data-en="Jan – Apr 2026">Ene – Abr 2026</span>
+        <p
+          class="project-desc"
+          data-en="Internship as a Full Stack Software Analyst at a legal-tech e-signature startup. I redesigned and implemented critical digital-signature modules —simple, advanced, collaborative and for individuals— with an interactive PDF viewer, identity registration via QR + camera, the admin login/profile and the new landing page with plans for SMBs and enterprises. I also proposed and documented the migration from Firebase to PostgreSQL and AWS to improve integrity, scalability and costs."
+        >
+          Práctica como Analista Programador Fullstack en una startup de firma
+          electrónica notarial. Rediseñé e implementé módulos críticos de firma
+          digital —simple, avanzada, colaborativa y de persona natural— con visor
+          PDF interactivo, el registro de identidad por QR + cámara, el
+          login/perfil de administrador y la nueva landing con planes para pymes
+          y empresas. Además propuse y documenté la migración de Firebase a
+          PostgreSQL y a AWS para mejorar integridad, escalabilidad y costos.
+        </p>
+        <a
+          href="https://www.notariax.cl/inicio"
+          target="_blank"
+          rel="noopener"
+          class="project-visit"
+          data-en="Visit site →">Visitar sitio →</a
+        >
+      </div>
+    </article>
+
+    <!-- NutriFlow — SaaS para nutricionistas -->
+    <article class="glass project-card reveal" style="--reveal-delay: 0.08s;">
+      <div class="project-img">
+        <Image
+          src={nutriflow}
+          alt="Captura de NutriFlow — panel clínico para profesionales de la nutrición"
+          loading="lazy"
+        />
+      </div>
+      <div class="project-body">
+        <div class="project-title-row">
+          <h3 class="project-title">NutriFlow · SaaS Nutrición</h3>
+        </div>
+        <span class="project-period" data-en="Since Mar 2026">Desde Mar 2026</span>
+        <p
+          class="project-desc"
+          data-en={`Cloud system that automates nutrition consultations. It replaces Excel spreadsheets with a <strong>Drag & Drop</strong> board to build meal plans and centralizes metabolic calculations (BMR and macronutrients), with an engine that suggests compatible dishes and cuts ~95% of the calculation time per patient. Microservices architecture on Docker; I led the interactive frontend in React.`}
+        >
+          Sistema en la nube que automatiza las consultas nutricionales.
+          Reemplaza las planillas de Excel por una pizarra <strong>Drag &amp;
+          Drop</strong> para armar pautas y centraliza los cálculos metabólicos
+          (TMB y macronutrientes), con un motor que sugiere platos compatibles y
+          reduce ~95% el tiempo de cálculo por paciente. Arquitectura de
+          microservicios sobre Docker; lideré el frontend interactivo en React.
+        </p>
+      </div>
+    </article>
+
+    <!-- ContaaaMind -->
+    <article class="glass project-card reveal" style="--reveal-delay: 0.16s;">
+      <div class="project-img">
+        <Image
+          src={contaaamind}
+          alt="Captura del sitio ContaaaMind — Soluciones Contables Inteligentes"
+          loading="lazy"
+        />
+      </div>
+      <div class="project-body">
+        <div class="project-title-row">
+          <h3 class="project-title">ContaaaMind</h3>
           <a
             href="https://contaaamind.com/"
             target="_blank"
             rel="noopener"
             class="project-link-icon"
-            aria-label="Abrir ContaaMind">↗</a
+            aria-label="Abrir ContaaaMind">↗</a
           >
         </div>
-        <p class="project-desc">
-          Plataforma web productiva construida con foco en rendimiento,
-          arquitectura limpia y experiencia de usuario moderna.
+        <span class="project-period" data-en="Since Oct 2025">Desde Oct 2025</span>
+        <p
+          class="project-desc"
+          data-en="Corporate landing page for ContaaaMind, an accounting services company. I designed and built a modern, fully responsive site presenting their smart accounting solutions, with a live financial indicators bar (UF, UTM, USD, IPC, IPSA) and clear calls to action toward their services and contact."
+        >
+          Landing page corporativa para ContaaaMind, empresa de servicios
+          contables. Diseñé y desarrollé un sitio moderno y totalmente
+          responsivo que presenta sus soluciones contables inteligentes, con una
+          barra de indicadores financieros en vivo (UF, UTM, dólar, IPC, IPSA) y
+          llamados a la acción claros hacia sus servicios y contacto.
         </p>
         <a
           href="https://contaaamind.com/"
           target="_blank"
           rel="noopener"
-          class="project-visit">Visitar sitio →</a
+          class="project-visit"
+          data-en="Visit site →">Visitar sitio →</a
         >
       </div>
-    </div>
+    </article>
 
-    <div class="glass more-card reveal" style="--reveal-delay: 0.1s;">
+    <!-- Más proyectos en GitHub -->
+    <article class="glass more-card reveal" style="--reveal-delay: 0.24s;">
       <div class="more-icon">＋</div>
-      <h3 class="project-title">Más proyectos</h3>
-      <p class="project-desc">
+      <h3 class="project-title" data-en="More projects">Más proyectos</h3>
+      <p
+        class="project-desc"
+        data-en="Repositories, experiments and work in progress — all up to date on my GitHub profile."
+      >
         Repositorios, experimentos y trabajo en curso — todo actualizado en mi
         perfil de GitHub.
       </p>
@@ -53,6 +151,6 @@
         rel="noopener"
         class="project-visit">github.com/Gonzalez230 →</a
       >
-    </div>
+    </article>
   </div>
 </section>

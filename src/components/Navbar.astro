@@ -1,25 +1,38 @@
 ---
+import { Image } from "astro:assets";
+import logo from "../assets/logo.png";
+
 interface NavLink {
   label: string;
+  en: string;
   href: string;
 }
 
 const links: NavLink[] = [
-  { label: "Sobre mí", href: "#historia" },
-  { label: "Stack", href: "#stack" },
-  { label: "Proyectos", href: "#proyectos" },
-  { label: "Contacto", href: "#contacto" },
+  { label: "Sobre mí", en: "About", href: "#historia" },
+  { label: "Stack", en: "Stack", href: "#stack" },
+  { label: "Proyectos", en: "Projects", href: "#proyectos" },
+  { label: "Contacto", en: "Contact", href: "#contacto" },
 ];
 ---
 
-<header class="nav">
+<header class="nav" data-nav>
   <div class="nav-inner">
-    <a href="#top" class="logo">BG<span class="logo-accent">.</span></a>
+    <a href="#top" class="logo" aria-label="Inicio · Benjamín González">
+      <Image
+        src={logo}
+        alt="Benjamín González"
+        class="logo-img"
+        width={68}
+        height={68}
+        loading="eager"
+      />
+    </a>
 
     <nav class="nav-links" aria-label="Navegación principal">
       {
         links.map((link) => (
-          <a href={link.href} class="nav-link">
+          <a href={link.href} class="nav-link" data-nav-link data-en={link.en}>
             {link.label}
           </a>
         ))
@@ -29,19 +42,157 @@ const links: NavLink[] = [
     <div class="nav-actions">
       <button
         type="button"
+        class="lang-btn"
+        data-lang-toggle
+        aria-label="Switch language to English"
+      >EN</button>
+      <button
+        type="button"
         class="theme-btn"
         data-theme-toggle
-        aria-label="Cambiar tema"
+        aria-label="Cambiar entre modo claro y oscuro"
+        title="Cambiar tema"
       >
-        <span class="icon-sun"></span>
-        <span class="icon-moon"><span class="icon-moon-cut"></span></span>
+        <svg
+          class="sun-and-moon"
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <mask class="moon" id="theme-moon-mask">
+            <rect x="0" y="0" width="100%" height="100%" fill="white"></rect>
+            <circle cx="24" cy="10" r="6" fill="black"></circle>
+          </mask>
+          <circle
+            class="sun"
+            cx="12"
+            cy="12"
+            r="6"
+            mask="url(#theme-moon-mask)"
+          ></circle>
+          <g class="sun-beams" stroke-linecap="round">
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </g>
+        </svg>
       </button>
+      <a
+        href="https://www.linkedin.com/in/benjamin-orlando-gonzalez-gongora-568697206/"
+        target="_blank"
+        rel="noopener"
+        class="btn-gh-nav btn-nav-ghost">LinkedIn ↗</a
+      >
       <a
         href="https://github.com/Gonzalez230"
         target="_blank"
         rel="noopener"
         class="btn-gh-nav">GitHub ↗</a
       >
+      <button
+        type="button"
+        class="nav-burger"
+        data-nav-burger
+        aria-label="Abrir menú"
+        aria-expanded="false"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
     </div>
+
+    <nav class="nav-mobile" data-nav-mobile aria-label="Navegación móvil">
+      {
+        links.map((link) => (
+          <a href={link.href} class="nav-link-m" data-nav-link data-en={link.en}>
+            {link.label}
+          </a>
+        ))
+      }
+      <span class="nav-mobile-divider"></span>
+      <a
+        href="https://www.linkedin.com/in/benjamin-orlando-gonzalez-gongora-568697206/"
+        target="_blank"
+        rel="noopener"
+        class="nav-link-m nav-link-ext">LinkedIn ↗</a
+      >
+      <a
+        href="https://github.com/Gonzalez230"
+        target="_blank"
+        rel="noopener"
+        class="nav-link-m nav-link-ext">GitHub ↗</a
+      >
+      <a
+        href="mailto:benjagonzalez230@gmail.com"
+        class="nav-link-m nav-link-ext"
+        data-en="✉ Email me">✉ Escríbeme</a
+      >
+    </nav>
   </div>
 </header>
+
+<script>
+  function setupNavbar() {
+    const header = document.querySelector<HTMLElement>("[data-nav]");
+    const burger = document.querySelector<HTMLButtonElement>("[data-nav-burger]");
+    const mobile = document.querySelector<HTMLElement>("[data-nav-mobile]");
+    const links = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>("[data-nav-link]")
+    );
+    if (!header) return;
+
+    // Estado compacto al hacer scroll
+    const onScroll = () => {
+      header.classList.toggle("is-scrolled", window.scrollY > 8);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    // Menú móvil
+    const closeMenu = () => {
+      mobile?.classList.remove("open");
+      burger?.setAttribute("aria-expanded", "false");
+    };
+    burger?.addEventListener("click", () => {
+      const open = mobile?.classList.toggle("open");
+      burger.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    mobile?.querySelectorAll("a").forEach((a) => {
+      a.addEventListener("click", closeMenu);
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeMenu();
+    });
+
+    // Resaltado de la sección activa (scrollspy)
+    const sections = links
+      .map((l) => l.getAttribute("href"))
+      .filter((h): h is string => !!h && h.startsWith("#") && h.length > 1)
+      .map((h) => document.querySelector(h))
+      .filter((el): el is Element => !!el);
+
+    if (sections.length && "IntersectionObserver" in window) {
+      const spy = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const id = "#" + entry.target.id;
+            links.forEach((l) =>
+              l.classList.toggle("active", l.getAttribute("href") === id)
+            );
+          });
+        },
+        { rootMargin: "-45% 0px -50% 0px", threshold: 0 }
+      );
+      sections.forEach((s) => spy.observe(s));
+    }
+  }
+
+  document.addEventListener("astro:page-load", setupNavbar);
+</script>

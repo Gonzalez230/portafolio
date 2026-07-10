@@ -2,16 +2,39 @@
 interface TimelineItem {
   title: string;
   sub: string;
+  enTitle: string;
+  enSub: string;
   accent?: boolean;
 }
 
 import Scene3D from "./Scene3D.astro";
 
 const timeline: TimelineItem[] = [
-  { title: "Formación técnica", sub: "Duoc UC — Analista Programador" },
-  { title: "Certificación", sub: "Desarrollador Fullstack" },
-  { title: "Enfoque", sub: "Arquitectura sólida + agilidad moderna" },
-  { title: "Hoy", sub: "Listo para aportar desde el día uno", accent: true },
+  {
+    title: "Formación técnica",
+    sub: "Duoc UC — Analista Programador",
+    enTitle: "Technical education",
+    enSub: "Duoc UC — Software Analyst",
+  },
+  {
+    title: "Certificación",
+    sub: "Desarrollador Fullstack",
+    enTitle: "Certification",
+    enSub: "Fullstack Developer",
+  },
+  {
+    title: "Práctica profesional",
+    sub: "NotariaX",
+    enTitle: "Internship",
+    enSub: "NotariaX",
+  },
+  {
+    title: "Hoy",
+    sub: "Listo para aportar desde el día uno",
+    enTitle: "Today",
+    enSub: "Ready to contribute from day one",
+    accent: true,
+  },
 ];
 ---
 
@@ -21,11 +44,17 @@ const timeline: TimelineItem[] = [
   </div>
   <div class="historia-grid">
     <div class="reveal">
-      <div class="section-eyebrow">Mi historia</div>
-      <h2 class="section-title">
+      <div class="section-eyebrow" data-en="My story">Mi historia</div>
+      <h2
+        class="section-title"
+        data-en="From Puerto Montt to building systems that matter"
+      >
         De Puerto Montt a construir sistemas que importan
       </h2>
-      <p class="body-text">
+      <p
+        class="body-text"
+        data-en="I was born and professionally trained in Puerto Montt, a city in southern Chile where the environment teaches you to be resilient, methodical and to value solid structures. From the moment I started my studies at Duoc UC I understood that programming isn't just about making code run on my machine — it's about building robust, scalable and efficient systems that solve real problems."
+      >
         Nací y me formé profesionalmente en Puerto Montt, una ciudad del sur de
         Chile donde el entorno enseña a ser resiliente, metódico y a valorar las
         estructuras sólidas. Desde que inicié mis estudios en Duoc UC entendí
@@ -33,13 +62,19 @@ const timeline: TimelineItem[] = [
         construir sistemas robustos, escalables y eficientes que resuelvan
         problemas reales.
       </p>
-      <p class="body-text">
+      <p
+        class="body-text"
+        data-en="My training as a Software Analyst was consolidated with a Fullstack Certification, which lets me move fluidly across the entire software lifecycle: clean interfaces with React and Tailwind, and powerful backends with Java, Spring Boot, Kotlin and Python."
+      >
         Mi formación como Analista Programador se consolidó con una
         Certificación Fullstack, lo que me permite moverme con fluidez en todo
         el ciclo de vida del software: interfaces limpias con React y Tailwind, y
-        backends potentes con Java, Spring Boot, Kotlin y Python.
+        backend potentes con Java, Spring Boot, Kotlin y Python.
       </p>
-      <p class="body-text">
+      <p
+        class="body-text"
+        data-en="I learned early that great software is useless if deploying it is a headache. That's why I specialized in DevOps culture, integrating Docker and automated pipelines with GitHub Actions into my daily workflow — I don't just write code, I make sure it reaches production cleanly, quickly and securely."
+      >
         Entendí temprano que un gran software es inútil si su despliegue es un
         dolor de cabeza. Por eso me especialicé en cultura DevOps, integrando
         Docker y pipelines automatizados con GitHub Actions en mi flujo diario —
@@ -62,8 +97,12 @@ const timeline: TimelineItem[] = [
                 class:list={["timeline-dot", item.accent && "is-accent"]}
               />
               <div>
-                <div class="timeline-title">{item.title}</div>
-                <div class="timeline-sub">{item.sub}</div>
+                <div class="timeline-title" data-en={item.enTitle}>
+                  {item.title}
+                </div>
+                <div class="timeline-sub" data-en={item.enSub}>
+                  {item.sub}
+                </div>
               </div>
             </div>
           ))

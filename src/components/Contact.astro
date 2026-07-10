@@ -8,13 +8,31 @@ import Scene3D from "./Scene3D.astro";
     <Scene3D variant="wave" />
   </div>
   <div class="glass footer-card">
-    <h2 class="footer-title">¿Trabajamos juntos?</h2>
-    <p class="footer-lead">
+    <h2 class="footer-title" data-en="Let's work together?">
+      ¿Trabajamos juntos?
+    </h2>
+    <p
+      class="footer-lead"
+      data-en="Available for new projects and opportunities as a Full Stack Software Analyst."
+    >
       Disponible para nuevos proyectos y oportunidades como Analista Programador
       Full Stack.
     </p>
     <div class="footer-actions">
-      <button type="button" class="cta-primary" data-cv>⬇ Descargar CV</button>
+      <a
+        href="mailto:benjagonzalez230@gmail.com"
+        class="cta-primary"
+        data-en="✉ Email me">✉ Escríbeme</a
+      >
+      <button type="button" class="cta-secondary" data-cv data-en="⬇ Download CV"
+        >⬇ Descargar CV</button
+      >
+      <a
+        href="https://www.linkedin.com/in/benjamin-orlando-gonzalez-gongora-568697206/"
+        target="_blank"
+        rel="noopener"
+        class="cta-secondary">LinkedIn ↗</a
+      >
       <a
         href="https://github.com/Gonzalez230"
         target="_blank"
@@ -26,6 +44,8 @@ import Scene3D from "./Scene3D.astro";
 
   <div class="footer-bottom">
     <span>© 2026 Benjamín González</span>
-    <span>Analista Programador · Puerto Montt, Chile</span>
+    <span data-en="Software Analyst · Puerto Montt, Chile"
+      >Analista Programador · Puerto Montt, Chile</span
+    >
   </div>
 </footer>
