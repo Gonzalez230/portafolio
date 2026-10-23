@@ -6,10 +6,21 @@ interface Tech {
 
 interface Category {
   category: string;
+  enCategory?: string;
   items: Tech[];
 }
 
 import Scene3D from "./Scene3D.astro";
+
+const monoIcons = [
+  "nextjs",
+  "github",
+  "langchain",
+  "langgraph",
+  "langsmith",
+  "mcp",
+  "pinecone",
+];
 
 const techStack: Category[] = [
   {
@@ -45,6 +56,20 @@ const techStack: Category[] = [
     ],
   },
   {
+    category: "IA",
+    enCategory: "AI",
+    items: [
+      { name: "LangChain", icon: "langchain" },
+      { name: "LangGraph", icon: "langgraph" },
+      { name: "LangSmith", icon: "langsmith" },
+      { name: "Crew AI", icon: "crewai" },
+      { name: "MCP", icon: "mcp" },
+      { name: "Pinecone", icon: "pinecone" },
+      { name: "ChromaDB", icon: "chromadb" },
+      { name: "Hugging Face", icon: "huggingface" },
+    ],
+  },
+  {
     category: "DevOps",
     items: [
       { name: "Git", icon: "git" },
@@ -68,6 +93,12 @@ const techStack: Category[] = [
       { name: "Mockito", icon: "mockito" },
       { name: "Jacoco", icon: "jacoco" },
       { name: "Playwright", icon: "playwright" },
+      { name: "Pytest", icon: "pytest" },
+      { name: "Selenium", icon: "selenium" },
+      { name: "SonarCloud", icon: "sonarcloud" },
+      { name: "Snyk", icon: "snyk" },
+      { name: "OWASP ZAP", icon: "owaspzap" },
+      { name: "JMeter", icon: "jmeter" },
     ],
   },
   {
@@ -89,9 +120,9 @@ const techStack: Category[] = [
     <h2 class="section-title" data-en="My working stack">Mi stack de trabajo</h2>
     <p
       class="section-lead"
-      data-en="Tools I use daily across frontend, backend, DevOps, QA and mobile."
+      data-en="Tools I use daily across frontend, backend, AI, DevOps, QA and mobile."
     >
-      Herramientas que uso a diario en frontend, backend, DevOps, QA y mobile.
+      Herramientas que uso a diario en frontend, backend, IA, DevOps, QA y mobile.
     </p>
   </div>
 
@@ -101,7 +132,9 @@ const techStack: Category[] = [
         <div class="glass cat-card reveal" style={`--reveal-delay: ${i * 0.08}s;`}>
           <div class="cat-header">
             <span class="cat-dot" />
-            <span class="cat-title">{cat.category}</span>
+            <span class="cat-title" data-en={cat.enCategory || cat.category}>
+              {cat.category}
+            </span>
           </div>
           <div class="pills">
             {cat.items.map((item) => (
@@ -109,7 +142,7 @@ const techStack: Category[] = [
                 <img
                   class:list={[
                     "pill-ico",
-                    ["nextjs", "github"].includes(item.icon) && "pill-ico--mono",
+                    monoIcons.includes(item.icon) && "pill-ico--mono",
                   ]}
                   src={`/tech/${item.icon}.svg`}
                   alt=""

@@ -3,7 +3,7 @@
 //   - "wave":      malla de puntos animada como un océano de ondas sinusoidales.
 //   - "tesseract": hipercubo 4D (teseracto) rotando en 4 dimensiones y proyectado.
 //   - "neural":    red neuronal — capas de nodos con conexiones que "disparan".
-// Todas las instancias comparten un único <script> (Astro lo empaqueta una vez)
+// Todas las instancias comparten un único bloque de script (Astro lo empaqueta una vez)
 // que recorre cada canvas de la página y lo inicializa según su data-variant.
 interface Props {
   variant: "wave" | "tesseract" | "neural";
